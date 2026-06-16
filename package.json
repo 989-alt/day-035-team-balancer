@@ -1,0 +1,12 @@
+{
+  "name": "day-035-team-balancer",
+  "version": "1.0.0",
+  "description": "피구·발야구 진영 자동 생성기",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "http-server": "^14.1.1"
+  }
+}

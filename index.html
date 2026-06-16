@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>진영 자동 생성기 — 피구·발야구</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0A0E1A;
+      --surface: #0F1629;
+      --glass: rgba(15,22,41,0.7);
+      --primary: #003EFF;
+      --primary-glow: #0055FF;
+      --secondary: #00A8FF;
+      --team-a: #FF3B30;
+      --team-b: #0055FF;
+      --text: #FFFFFF;
+      --text-muted: #94A3B8;
+      --border: rgba(0,62,255,0.3);
+      --border-hover: rgba(0,62,255,0.6);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* HEADER */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(10,14,26,0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 20px rgba(0,62,255,0.15);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .app-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .app-title span {
+      color: var(--primary-glow);
+    }
+
+    /* SPORT TOGGLE */
+    .sport-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sport-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      border-radius: 6px;
+      border: 2px solid rgba(0,62,255,0.4);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 200ms ease;
+      min-height: 44px;
+    }
+
+    .sport-btn:hover {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .sport-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(0,62,255,0.5);
+    }
+
+    /* MAIN */
+    .main-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px 16px 120px;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .main-container { grid-template-columns: 1fr; }
+    }
+
+    /* PANELS */
+    .panel {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .panel-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* INPUT AREA */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .student-input {
+      flex: 1;
+      background: rgba(15,22,41,0.8);
+      border: 2px solid var(--border);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      font-size: 1rem;
+      border-radius: 8px;
+      padding: 10px 14px;
+      transition: border-color 200ms, box-shadow 200ms;
+      min-height: 44px;
+    }
+
+    .student-input::placeholder { color: var(--text-muted); }
+
+    .student-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0,62,255,0.2);
+    }
+
+    .add-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      transition: all 200ms ease;
+      white-space: nowrap;
+      min-height: 44px;
+    }
+
+    .add-btn:hover {
+      background: var(--primary-glow);
+      box-shadow: 0 0 20px rgba(0,62,255,0.5);
+    }
+
+    /* STUDENT LIST */
+    .student-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .student-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15,22,41,0.6);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      transition: all 200ms ease;
+      font-size: 1.05rem;
+    }
+
+    .student-item:hover {
+      border-color: var(--border-hover);
+      background: rgba(0,62,255,0.08);
+    }
+
+    .student-name { font-weight: 500; }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 4px;
+      transition: color 200ms, background 200ms;
+      display: flex;
+      align-items: center;
+      min-height: 32px;
+      min-width: 32px;
+      justify-content: center;
+    }
+
+    .delete-btn:hover { color: var(--team-a); background: rgba(255,59,48,0.1); }
+
+    .student-count-row {
+      margin-top: 14px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .count-num {
+      color: var(--secondary);
+      font-size: 1.3rem;
+    }
+
+    .empty-hint {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    /* RESULTS SECTION */
+    #results-section { display: none; }
+    #results-section.visible { display: block; }
+
+    .results-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .team-grid { grid-template-columns: 1fr; }
+    }
+
+    .team-card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      transition: box-shadow 300ms;
+    }
+
+    .team-card[data-testid="team-a-card"] {
+      border-left: 4px solid var(--team-a);
+    }
+
+    .team-card[data-testid="team-b-card"] {
+      border-left: 4px solid var(--team-b);
+    }
+
+    .team-card.pulse-a {
+      animation: pulseA 400ms ease-out;
+    }
+
+    .team-card.pulse-b {
+      animation: pulseB 400ms ease-out;
+    }
+
+    @keyframes pulseA {
+      0%   { box-shadow: 0 0 10px rgba(255,59,48,0.2); }
+      50%  { box-shadow: 0 0 40px rgba(255,59,48,0.7); }
+      100% { box-shadow: 0 0 20px rgba(255,59,48,0.3); }
+    }
+
+    @keyframes pulseB {
+      0%   { box-shadow: 0 0 10px rgba(0,85,255,0.2); }
+      50%  { box-shadow: 0 0 40px rgba(0,85,255,0.7); }
+      100% { box-shadow: 0 0 20px rgba(0,85,255,0.3); }
+    }
+
+    .team-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .team-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .team-label.label-a { color: var(--team-a); }
+    .team-label.label-b { color: var(--team-b); }
+
+    .team-count-badge {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+
+    .team-member-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .team-member {
+      font-size: 1.05rem;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.04);
+      animation: fadeSlideIn 250ms ease both;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ACTION ROW */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reshuffle-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 2px solid rgba(0,62,255,0.5);
+      background: transparent;
+      color: var(--primary-glow);
+      cursor: pointer;
+      transition: all 200ms ease;
+      min-height: 44px;
+    }
+
+    .reshuffle-btn:hover {
+      background: rgba(0,62,255,0.15);
+      border-color: var(--primary);
+      box-shadow: 0 0 20px rgba(0,62,255,0.3);
+    }
+
+    .print-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 2px solid rgba(148,163,184,0.3);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 200ms ease;
+      min-height: 44px;
+    }
+
+    .print-btn:hover {
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    /* CTA */
+    .cta-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10,14,26,0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    .split-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 16px 56px;
+      border-radius: 50px;
+      border: none;
+      background: #fff;
+      color: var(--bg);
+      cursor: pointer;
+      transition: all 200ms ease;
+      min-height: 56px;
+    }
+
+    .split-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(0,62,255,0.6);
+      transform: translateY(-2px);
+    }
+
+    .split-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .sport-label-inline {
+      color: var(--primary-glow);
+    }
+
+    /* PRINT */
+    @media print {
+      .app-header, .cta-bar, .input-panel, .add-btn, .delete-btn,
+      .reshuffle-btn, .print-btn, .action-row { display: none !important; }
+      body { background: #fff; color: #000; }
+      .main-container { grid-template-columns: 1fr; }
+      .results-panel { break-inside: avoid; }
+      .team-card { border: 2px solid #000 !important; box-shadow: none !important; background: #fff !important; color: #000 !important; }
+      .team-label.label-a { color: #c00 !important; }
+      .team-label.label-b { color: #00c !important; }
+      .team-member { background: none !important; color: #000 !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* scrollbar */
+    .student-list::-webkit-scrollbar { width: 6px; }
+    .student-list::-webkit-scrollbar-track { background: transparent; }
+    .student-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">진영 <span>자동 생성기</span></div>
+  <div class="sport-toggle" role="group" aria-label="종목 선택">
+    <button class="sport-btn active" data-testid="sport-dodgeball" data-sport="dodgeball" aria-pressed="true">피구</button>
+    <button class="sport-btn" data-testid="sport-kickball" data-sport="kickball" aria-pressed="false">발야구</button>
+  </div>
+</header>
+
+<main class="main-container">
+  <!-- 학생 명단 패널 -->
+  <div class="panel input-panel">
+    <div class="panel-title">학생 명단</div>
+    <div class="input-row">
+      <label for="student-name-input" class="sr-only">학생 이름 입력</label>
+      <input
+        type="text"
+        id="student-name-input"
+        data-testid="student-name-input"
+        class="student-input"
+        placeholder="이름을 입력하세요"
+        maxlength="20"
+        autocomplete="off"
+        aria-label="학생 이름 입력"
+      >
+      <button class="add-btn" data-testid="add-student-btn" aria-label="학생 추가">+ 추가</button>
+    </div>
+
+    <div class="student-list" id="student-list" role="list" aria-label="등록된 학생 목록">
+      <p class="empty-hint" id="empty-hint">아직 등록된 학생이 없습니다</p>
+    </div>
+
+    <div class="student-count-row">
+      총 <span class="count-num" data-testid="student-count" id="student-count">0</span>명 등록
+    </div>
+  </div>
+
+  <!-- 결과 패널 -->
+  <div class="panel results-panel">
+    <div class="panel-title"><span id="sport-panel-label">피구</span> 진영 배분 결과</div>
+
+    <div id="results-placeholder" class="results-placeholder">
+      학생을 등록하고<br>'팀 나누기!'를 눌러보세요
+    </div>
+
+    <div id="results-section" data-testid="results-section">
+      <div class="team-grid">
+        <div class="team-card" data-testid="team-a-card" role="list" aria-label="팀 A 목록">
+          <div class="team-header">
+            <div class="team-label label-a">팀 A</div>
+            <div class="team-count-badge"><span data-testid="team-a-count" id="team-a-count">0</span>명</div>
+          </div>
+          <ul class="team-member-list" id="team-a-list"></ul>
+        </div>
+        <div class="team-card" data-testid="team-b-card" role="list" aria-label="팀 B 목록">
+          <div class="team-header">
+            <div class="team-label label-b">팀 B</div>
+            <div class="team-count-badge"><span data-testid="team-b-count" id="team-b-count">0</span>명</div>
+          </div>
+          <ul class="team-member-list" id="team-b-list"></ul>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="reshuffle-btn" data-testid="reshuffle-btn" aria-label="다시 섞기">↺ 다시 섞기</button>
+        <button class="print-btn" data-testid="print-btn" aria-label="인쇄">인쇄</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="cta-bar">
+  <button class="split-btn" data-testid="split-btn" disabled>
+    <span id="split-btn-label">팀 나누기!</span>
+  </button>
+</div>
+
+<style>
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+</style>
+
+<script>
+  // ─── STATE ───────────────────────────────────────────────────
+  const STORAGE_KEY = 'team-balancer-v1';
+
+  let state = {
+    students: [],   // [{id, name}]
+    sport: 'dodgeball',
+    teamA: [],
+    teamB: [],
+  };
+
+  // ─── PERSIST ─────────────────────────────────────────────────
+  function saveToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        students: state.students,
+        sport: state.sport,
+      }));
+    } catch(e) {}
+  }
+
+  function loadFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.students)) state.students = data.students;
+      if (data.sport === 'kickball' || data.sport === 'dodgeball') state.sport = data.sport;
+    } catch(e) {}
+  }
+
+  // ─── UTILS ───────────────────────────────────────────────────
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+
+  function fisherYates(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function splitIntoTeams(students) {
+    const shuffled = fisherYates(students);
+    const teamA = [];
+    const teamB = [];
+    shuffled.forEach((s, i) => {
+      if (i % 2 === 0) teamA.push(s);
+      else teamB.push(s);
+    });
+    return { teamA, teamB };
+  }
+
+  // ─── RENDER ──────────────────────────────────────────────────
+  const $studentList  = document.getElementById('student-list');
+  const $emptyHint    = document.getElementById('empty-hint');
+  const $studentCount = document.getElementById('student-count');
+  const $splitBtn     = document.querySelector('[data-testid="split-btn"]');
+  const $splitBtnLabel = document.getElementById('split-btn-label');
+  const $resultsSection = document.getElementById('results-section');
+  const $resultsPlaceholder = document.getElementById('results-placeholder');
+  const $teamAList    = document.getElementById('team-a-list');
+  const $teamBList    = document.getElementById('team-b-list');
+  const $teamACount   = document.getElementById('team-a-count');
+  const $teamBCount   = document.getElementById('team-b-count');
+  const $sportPanelLabel = document.getElementById('sport-panel-label');
+
+  function renderStudentList() {
+    $studentCount.textContent = state.students.length;
+    $splitBtn.disabled = state.students.length === 0;
+
+    if (state.students.length === 0) {
+      $emptyHint.style.display = '';
+      $studentList.querySelectorAll('[data-testid="student-item"]').forEach(el => el.remove());
+      return;
+    }
+
+    $emptyHint.style.display = 'none';
+
+    // Rebuild list
+    $studentList.querySelectorAll('[data-testid="student-item"]').forEach(el => el.remove());
+    state.students.forEach(s => {
+      const li = document.createElement('div');
+      li.setAttribute('data-testid', 'student-item');
+      li.setAttribute('data-id', s.id);
+      li.setAttribute('role', 'listitem');
+      li.className = 'student-item';
+      li.innerHTML = `
+        <span class="student-name">${escapeHtml(s.name)}</span>
+        <button class="delete-btn" data-testid="delete-student-btn" data-id="${s.id}" aria-label="${escapeHtml(s.name)} 삭제">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      `;
+      $studentList.appendChild(li);
+    });
+  }
+
+  function renderTeams() {
+    if (state.teamA.length === 0 && state.teamB.length === 0) {
+      $resultsSection.classList.remove('visible');
+      $resultsSection.style.display = 'none';
+      $resultsPlaceholder.style.display = '';
+      return;
+    }
+
+    $resultsPlaceholder.style.display = 'none';
+    $resultsSection.style.display = 'block';
+    $resultsSection.classList.add('visible');
+
+    $teamACount.textContent = state.teamA.length;
+    $teamBCount.textContent = state.teamB.length;
+
+    $teamAList.innerHTML = '';
+    state.teamA.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.className = 'team-member';
+      li.textContent = s.name;
+      li.style.animationDelay = `${i * 50}ms`;
+      li.setAttribute('role', 'listitem');
+      $teamAList.appendChild(li);
+    });
+
+    $teamBList.innerHTML = '';
+    state.teamB.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.className = 'team-member';
+      li.textContent = s.name;
+      li.style.animationDelay = `${i * 50}ms`;
+      li.setAttribute('role', 'listitem');
+      $teamBList.appendChild(li);
+    });
+
+    // Pulse animation
+    const cardA = document.querySelector('[data-testid="team-a-card"]');
+    const cardB = document.querySelector('[data-testid="team-b-card"]');
+    cardA.classList.remove('pulse-a');
+    cardB.classList.remove('pulse-b');
+    void cardA.offsetWidth;
+    void cardB.offsetWidth;
+    cardA.classList.add('pulse-a');
+    cardB.classList.add('pulse-b');
+  }
+
+  function renderSport() {
+    const label = state.sport === 'kickball' ? '발야구' : '피구';
+    $sportPanelLabel.textContent = label;
+    $splitBtnLabel.textContent = `${label} 팀 나누기!`;
+
+    document.querySelectorAll('.sport-btn').forEach(btn => {
+      const isActive = btn.dataset.sport === state.sport;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ─── ACTIONS ─────────────────────────────────────────────────
+  function addStudent(name) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    state.students.push({ id: uid(), name: trimmed });
+    saveToStorage();
+    renderStudentList();
+  }
+
+  function deleteStudent(id) {
+    state.students = state.students.filter(s => s.id !== id);
+    saveToStorage();
+    renderStudentList();
+  }
+
+  function doSplit() {
+    if (state.students.length === 0) return;
+    const { teamA, teamB } = splitIntoTeams(state.students);
+    state.teamA = teamA;
+    state.teamB = teamB;
+    renderTeams();
+  }
+
+  function setSport(sport) {
+    state.sport = sport;
+    saveToStorage();
+    renderSport();
+  }
+
+  // ─── EVENT LISTENERS ─────────────────────────────────────────
+  const $nameInput = document.getElementById('student-name-input');
+  const $addBtn    = document.querySelector('[data-testid="add-student-btn"]');
+
+  $addBtn.addEventListener('click', () => {
+    addStudent($nameInput.value);
+    $nameInput.value = '';
+    $nameInput.focus();
+  });
+
+  $nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      addStudent($nameInput.value);
+      $nameInput.value = '';
+    }
+  });
+
+  $studentList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-testid="delete-student-btn"]');
+    if (btn) deleteStudent(btn.dataset.id);
+  });
+
+  $splitBtn.addEventListener('click', doSplit);
+
+  document.querySelector('[data-testid="reshuffle-btn"]').addEventListener('click', doSplit);
+
+  document.querySelector('[data-testid="print-btn"]').addEventListener('click', () => {
+    window.print();
+  });
+
+  document.querySelectorAll('.sport-btn').forEach(btn => {
+    btn.addEventListener('click', () => setSport(btn.dataset.sport));
+  });
+
+  // ─── TEST HELPERS ─────────────────────────────────────────────
+  window.__getState = () => ({
+    students: [...state.students],
+    sport: state.sport,
+    teamA: [...state.teamA],
+    teamB: [...state.teamB],
+  });
+
+  window.__setState = ({ students, sport } = {}) => {
+    if (Array.isArray(students)) state.students = students;
+    if (sport) state.sport = sport;
+    saveToStorage();
+    renderStudentList();
+    renderSport();
+  };
+
+  window.__splitTeams = () => {
+    doSplit();
+  };
+
+  // ─── INIT ─────────────────────────────────────────────────────
+  loadFromStorage();
+  renderStudentList();
+  renderSport();
+</script>
+</body>
+</html>
